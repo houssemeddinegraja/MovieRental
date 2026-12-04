@@ -1,0 +1,67 @@
+@model TP1_ASP_Core.ViewModels.MovieDetailsViewModel
+
+<style>
+    .details-page { max-width: 800px; margin: 2rem auto; }
+    .details-card { display: flex; gap: 2rem; align-items: flex-start; margin-bottom: 1.5rem; }
+    .details-card img { width: 200px; height: 300px; object-fit: cover; border: 1px solid #ddd; border-radius: 4px; }
+    .details-info { flex: 1; border: 1px solid #ddd; border-radius: 4px; padding: 1rem 1.5rem; }
+    .details-info dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0; }
+    .details-info dt { font-weight: bold; }
+    .details-info dd { margin: 0; }
+</style>
+
+<div class="details-page">
+    <h2>Détails du Film</h2>
+    <div class="details-card">
+        <img src="@Model.Movie.ImageUrl" alt="@Model.Movie.Name" />
+        <div class="details-info">
+            <dl>
+                <dt>ID :</dt>
+                <dd>@Model.Movie.Id</dd>
+                <dt>Nom :</dt>
+                <dd>@Model.Movie.Name</dd>
+                <dt>Disponible :</dt>
+                <dd>@(Model.Movie.IsAvailable ? "Oui" : "Non")</dd>
+            </dl>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (Model.Movie.IsAvailable)
+    {
+        <form asp-action="Rent" asp-route-id="@Model.Movie.Id" method="post" class="mb-3">
+            <select name="customerId" class="form-select d-inline w-auto" asp-items="ViewBag.CustomerId"></select>
+            <button type="submit" class="btn btn-primary">Louer</button>
+        </form>
+    }
+
+    <h4>Avis (@Model.Reviews.Count) — Note moyenne : @Model.AverageRating.ToString("0.0") / 5</h4>
+
+    @foreach (var r in Model.Reviews)
+    {
+        <div class="border rounded p-2 mb-2">
+            <strong>@r.Author</strong> — @r.Rating / 5
+            <p class="mb-1">@r.Comment</p>
+            <small class="text-muted">@string.Join(", ", r.Tags)</small>
+        </div>
+    }
+
+    <h5>Donner un avis</h5>
+    <form asp-action="AddReview" asp-route-id="@Model.Movie.Id" method="post" class="mb-3">
+        <div class="mb-2"><input name="author" class="form-control" placeholder="Auteur" /></div>
+        <div class="mb-2"><input name="rating" type="number" min="1" max="5" class="form-control" placeholder="Note (1 à 5)" /></div>
+        <div class="mb-2"><textarea name="comment" class="form-control" placeholder="Commentaire"></textarea></div>
+        <div class="mb-2"><input name="tags" class="form-control" placeholder="Étiquettes, séparées par des virgules" /></div>
+        <button type="submit" class="btn btn-primary">Publier</button>
+    </form>
+
+    <a asp-action="List">← Retour à la liste</a>
+</div>
