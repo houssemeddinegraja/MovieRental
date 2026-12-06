@@ -3,6 +3,8 @@ using TP1_ASP_Core.Data;
 using MongoDB.Driver;
 using TP1_ASP_Core.Services;
 
+using TP1_ASP_Core.Repositories;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
@@ -16,6 +18,8 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection2")));
 
 builder.Services.AddScoped<RentalService>();
+
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
 builder.Services.AddSingleton<IMongoClient>(_ =>
     new MongoClient(builder.Configuration["MongoDb:ConnectionString"]));
