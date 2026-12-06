@@ -5,7 +5,7 @@ namespace TP1_ASP_Core.Repositories;
 
 public class GenericRepository<T> : IGenericRepository<T> where T : class
 {
-    private readonly DbContext _context;
+    protected readonly DbContext _context;
     private readonly DbSet<T> _set;
 
     public GenericRepository(DbContext context)
@@ -28,4 +28,6 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
     public void Remove(T entity) => _set.Remove(entity);
 
     public IQueryable<T> Query() => _set.AsNoTracking();
+
+    public Task<int> SaveChangesAsync() => _context.SaveChangesAsync();
 }
