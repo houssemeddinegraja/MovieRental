@@ -7,4 +7,6 @@ public interface IMovieRepository : IGenericRepository<Movie>
     Task<List<Movie>> GetByGenreAsync(Guid genreId);
     Task<List<Movie>> GetAvailableAsync();
     IQueryable<Movie> QueryWithGenre();
+    Task<bool> TryReserveAsync(int movieId);
+    Task ReleaseAsync(int movieId);
 }

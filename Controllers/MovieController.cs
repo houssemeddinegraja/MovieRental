@@ -16,7 +16,7 @@ namespace TP1_ASP_Core.Controllers
 
         // public MovieController(ApplicationDbContext db) => _db = db;
 
-        private readonly RentalService _rentals;
+        private readonly IRentalService _rentals;
         private readonly RentalDbContext _rentalDb;
         private readonly IMongoCollection<Review> _reviews;
 
@@ -28,7 +28,7 @@ namespace TP1_ASP_Core.Controllers
             new Customer { Id = 3, Name = "Customer 3" },
         };
 
-        public MovieController(ApplicationDbContext db, RentalService rentals, RentalDbContext rentalDb, IMongoDatabase mongo)
+        public MovieController(ApplicationDbContext db, IRentalService rentals, RentalDbContext rentalDb, IMongoDatabase mongo)
         {
             _db = db;
             _rentals = rentals;
