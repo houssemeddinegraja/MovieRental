@@ -50,4 +50,12 @@ public class CustomerService : ICustomerService
         await _customers.AddAsync(customer);
         await _customers.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(int id)
+    {
+        var customer = await _customers.GetByIdAsync(id);
+        if (customer == null) return;
+        _customers.Remove(customer);
+        await _customers.SaveChangesAsync();
+    }
 }

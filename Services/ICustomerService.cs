@@ -9,4 +9,5 @@ public interface ICustomerService
     Task<List<Customer>> GetAllAsync();
     Task<List<MembershipType>> GetMembershipsAsync();
     Task CreateAsync(Customer customer);
+    Task DeleteAsync(int id);
 }
