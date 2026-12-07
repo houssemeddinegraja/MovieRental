@@ -9,11 +9,13 @@ public class MovieService : IMovieService
 {
     private readonly IMovieRepository _movies;
     private readonly IGenericRepository<Genre> _genres;
+    private readonly IReviewRepository _reviews;
 
-    public MovieService(IMovieRepository movies, IGenericRepository<Genre> genres)
+    public MovieService(IMovieRepository movies, IGenericRepository<Genre> genres, IReviewRepository reviews)
     {
         _movies = movies;
         _genres = genres;
+        _reviews = reviews;
     }
 
     public Task<List<Movie>> GetMoviesOfGenreAsync(Guid genreId)
@@ -105,5 +107,93 @@ public class MovieService : IMovieService
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
+    }
+
+    public async Task<PagedResult<Movie>> GetPagedAsync(string? sortOrder, int page, int pageSize)
+    {
+        pageSize = Math.Clamp(pageSize, 1, 50);
+
+        IQueryable<Movie> query = sortOrder switch
+        {
+            "name" => _movies.QueryWithGenre().OrderBy(m => m.Name),
+            "name_desc" => _movies.QueryWithGenre().OrderByDescending(m => m.Name),
+            "genre" => _movies.QueryWithGenre().OrderBy(m => m.Genre!.Name),
+            "genre_desc" => _movies.QueryWithGenre().OrderByDescending(m => m.Genre!.Name),
+            _ => _movies.QueryWithGenre().OrderBy(m => m.Id)
+        };
+
+        var total = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return new PagedResult<Movie>(items, total, page);
+    }
+
+    public Task<Movie?> GetByIdAsync(int id)
+        => _movies.QueryWithGenre().FirstOrDefaultAsync(m => m.Id == id);
+
+    public async Task<MovieDetailsViewModel?> GetDetailsAsync(int id)
+    {
+        var movie = await GetByIdAsync(id);
+        if (movie == null) return null;
+
+        var reviews = await _reviews.GetByMovieAsync(id);
+        return new MovieDetailsViewModel
+        {
+            Movie = movie,
+            Reviews = reviews,
+            AverageRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0
+        };
+    }
+
+    public async Task<List<Genre>> GetGenresAsync()
+        => (await _genres.GetAllAsync()).ToList();
+
+    public async Task CreateAsync(Movie movie)
+    {
+        movie.IsAvailable = true;
+        await _movies.AddAsync(movie);
+        await _movies.SaveChangesAsync();
+    }
+
+    public async Task<bool> UpdateAsync(Movie movie)
+    {
+        var existing = await _movies.GetByIdAsync(movie.Id);
+        if (existing == null) return false;
+
+        existing.Name = movie.Name;
+        existing.ImageUrl = movie.ImageUrl;
+        existing.GenreId = movie.GenreId;
+        await _movies.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var existing = await _movies.GetByIdAsync(id);
+        if (existing == null) return false;
+
+        _movies.Remove(existing);
+        await _movies.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> AddReviewAsync(int movieId, string author, int rating, string? comment, string? tags)
+    {
+        if (string.IsNullOrWhiteSpace(author) || rating < 1 || rating > 5)
+            return false;
+
+        await _reviews.AddAsync(new Review
+        {
+            MovieId = movieId,
+            Author = author,
+            Rating = rating,
+            Comment = comment,
+            Tags = (tags ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList()
+        });
+        return true;
     }
 }

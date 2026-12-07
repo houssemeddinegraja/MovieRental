@@ -18,24 +18,15 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection2")));
 
 builder.Services.AddScoped<IRentalService, RentalService>();
-
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
 
 builder.Services.AddSingleton<IMongoClient>(_ =>
     new MongoClient(builder.Configuration["MongoDb:ConnectionString"]));
 
-builder.Services.AddScoped<IGenericRepository<Movie>>(sp =>
-    new GenericRepository<Movie>(sp.GetRequiredService<ApplicationDbContext>()));
-builder.Services.AddScoped<IGenericRepository<Genre>>(sp =>
-    new GenericRepository<Genre>(sp.GetRequiredService<ApplicationDbContext>()));
-builder.Services.AddScoped<IGenericRepository<Customer>>(sp =>
-    new GenericRepository<Customer>(sp.GetRequiredService<RentalDbContext>()));
-builder.Services.AddScoped<IGenericRepository<Rental>>(sp =>
-    new GenericRepository<Rental>(sp.GetRequiredService<RentalDbContext>()));
-builder.Services.AddScoped<IGenericRepository<MembershipType>>(sp =>
-    new GenericRepository<MembershipType>(sp.GetRequiredService<RentalDbContext>()));
 
 builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IMongoClient>().GetDatabase(builder.Configuration["MongoDb:DatabaseName"]));

@@ -1,91 +1,56 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using TP1_ASP_Core.Data;
 using TP1_ASP_Core.Models;
-using TP1_ASP_Core.ViewModels;
+using TP1_ASP_Core.Services;
 
 namespace TP1_ASP_Core.Controllers;
 
 public class CustomerController : Controller
 {
-    private readonly RentalDbContext _db;
+    private readonly ICustomerService _customers;
 
-    public CustomerController(RentalDbContext db)
+    public CustomerController(ICustomerService customers)
     {
-        _db = db;
+        _customers = customers;
     }
 
     public async Task<IActionResult> Index(string method = "include")
     {
-        List<CustomerRowViewModel> rows;
-
-        if (method == "select")
-        {
-            var query = _db.Customers
-                .AsNoTracking()
-                .OrderBy(c => c.Name)
-                .Select(c => new CustomerRowViewModel(
-                    c.Name, c.Email, c.MembershipType!.Name, c.MembershipType.DiscountPercent));
-
-            ViewData["Sql"] = query.ToQueryString();
-            rows = await query.ToListAsync();
-        }
-        else
-        {
-            var query = _db.Customers
-                .AsNoTracking()
-                .Include(c => c.MembershipType)
-                .OrderBy(c => c.Name);
-
-            ViewData["Sql"] = query.ToQueryString();
-            var customers = await query.ToListAsync();
-            rows = customers.Select(c => new CustomerRowViewModel(
-                c.Name, c.Email, c.MembershipType?.Name ?? "", c.MembershipType?.DiscountPercent ?? 0)).ToList();
-        }
-
+        var result = await _customers.GetIndexAsync(method);
+        ViewData["Sql"] = result.Sql;
         ViewData["Method"] = method;
-        return View(rows);
+        return View(result.Rows);
     }
 
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        LoadMemberships();
+        await LoadMembershipsAsync();
         return View();
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(Customer c)
+    public async Task<IActionResult> Create(Customer c)
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.Memberships = _db.MembershipTypes
-            .AsNoTracking()
-            .Select(m => new SelectListItem { 
-                Text = m.Name, 
-                Value = m.Id.ToString() 
-            }).ToList();
+            await LoadMembershipsAsync();
             ViewBag.Errors = ModelState.Values
-            .SelectMany(v => v.Errors)
-            .Select(e => e.ErrorMessage)
-            .ToList();
-
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .ToList();
             return View(c);
         }
-        _db.Customers.Add(c);
-        _db.SaveChanges();
+
+        await _customers.CreateAsync(c);
         return RedirectToAction(nameof(Index));
     }
 
-    private void LoadMemberships()
+    private async Task LoadMembershipsAsync()
     {
-        ViewBag.Memberships = _db.MembershipTypes
-        .AsNoTracking()
-        .Select(m => new SelectListItem { 
-            Text = m.Name, 
-            Value = m.Id.ToString() 
-        }).ToList();
+        var memberships = await _customers.GetMembershipsAsync();
+        ViewBag.Memberships = memberships
+            .Select(m => new SelectListItem { Text = m.Name, Value = m.Id.ToString() })
+            .ToList();
     }
-
 }
